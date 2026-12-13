@@ -8,7 +8,7 @@ import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -18,12 +18,12 @@ import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.remote.DesiredCapabilities;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.io.FileHandler;
-import java.io.FileInputStream;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.io.InputStream;
 
 
 public class Base {
@@ -56,28 +56,44 @@ public class Base {
         Thread.sleep(500);
     }
 	
-	public String imgFile(String imgPath) {
-		// to dynamically generate a unique file name for screenshot like: 
-		// C:\01_work\TER\TER_Java\screenShot\TER_0130_07-13-56.jpg
-		  
+	public String imgFile(String configuredImgPath) {
+		String screenshotDirectory = configuredImgPath;
+		if (screenshotDirectory == null || screenshotDirectory.trim().isEmpty()) {
+			screenshotDirectory = System.getProperty("java.io.tmpdir") + File.separator + "BDDFramework" + File.separator + "screenshots";
+		}
+
+		// Relative paths work on both macOS and Windows.
+		File directory = new File(screenshotDirectory);
+		if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory()) {
+			throw new IllegalStateException("Could not create screenshot directory: " + directory.getAbsolutePath());
+		}
+
 		LocalDateTime myDateObj = LocalDateTime.now();
-		    
-		//DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss");
 		DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("MMdd_HH-mm-ss");
 		String formattedDate = myDateObj.format(myFormatObj);
-		    
-		String fileName;
-		    
-		fileName = imgPath + "TER_"  + formattedDate + ".jpg";
-		return fileName;
+
+		return new File(directory, "TER_" + formattedDate + ".jpg").getAbsolutePath();
 	}
 	
 	public static Properties getConfig() throws IOException
 	{
-		prop=new Properties();		
-		FileInputStream fis=new FileInputStream("src\\test\\java\\Automation\\BDDFramework\\global.properties");
-	    prop.load(fis);
-		
+		prop=new Properties();
+		try (InputStream input = Base.class.getResourceAsStream("global.properties")) {
+			if (input == null) {
+				throw new IOException("Could not find Automation/BDDFramework/global.properties on the test classpath");
+			}
+			prop.load(input);
+		}
+
+		// -DwantScreenShot=true and -Dheadless=true override global.properties.
+		String wantScreenShotOverride = System.getProperty("wantScreenShot");
+		if (wantScreenShotOverride != null) {
+			prop.setProperty("wantScreenShot", wantScreenShotOverride);
+		}
+		String headlessOverride = System.getProperty("headless");
+		if (headlessOverride != null) {
+			prop.setProperty("headless", headlessOverride);
+		}
 		return prop;		
 	}
 	
@@ -93,6 +109,7 @@ public class Base {
 		
 		Boolean maxWindow;
 		Boolean flagMobileEmulation;
+		Boolean headless;
 		String mobileEmuDeviceName;
 		Integer implicitWaitTime;
 		
@@ -105,6 +122,7 @@ public class Base {
 		
 		maxWindow = Boolean.parseBoolean(prop.getProperty("maxWindow"));
 		flagMobileEmulation = Boolean.parseBoolean(prop.getProperty("flagMobileEmulation"));
+		headless = Boolean.parseBoolean(prop.getProperty("headless", "false"));
 
 	    implicitWaitTime = Integer.valueOf(prop.getProperty("implicitWaitTime"));
 		
@@ -125,22 +143,35 @@ public class Base {
 				options.addArguments("--start-maximized");
 			}
 		
-			System.setProperty("webdriver.chrome.driver", chromeDriver);			
-		    driver=new ChromeDriver(options); 
-		    
-	    } else if (browserType.equals("Firefox")) {
-	    	// set driver as Firefox
-	    	System.setProperty("webdriver.gecko.driver", geckoDriver);
-	    	driver = new FirefoxDriver();
+			// headless
+			headless = Boolean.parseBoolean(prop.getProperty("headless"));
+			if (headless) {
+				options.addArguments("--headless=new");
+				options.addArguments("--window-size=1920,1080");
+				options.addArguments("--disable-gpu");
+				options.addArguments("--no-sandbox");
+			}
+			
+			if (chromeDriver != null && new File(chromeDriver).isFile()) {
+				System.setProperty("webdriver.chrome.driver", chromeDriver);
+			}
+			driver=new ChromeDriver(options);
+			
+		} else if (browserType.equals("Firefox")) {
+			if (geckoDriver != null && new File(geckoDriver).isFile()) {
+				System.setProperty("webdriver.gecko.driver", geckoDriver);
+			}
+			driver = new FirefoxDriver();
 	    	
 	    	if (maxWindow) {
 	    		driver.manage().window().maximize();
 			}
 	    } else if (browserType.equals("Edge")) {
-	    	// set driver as Edge, not working!
-	    	System.setProperty("webdriver.edge.driver", edgeDriver);
+	    	// set driver as Edge
+	    	if (edgeDriver != null && new File(edgeDriver).isFile()) {
+	    		System.setProperty("webdriver.edge.driver", edgeDriver);
+	    	}
 	    	driver = new EdgeDriver();
-	    	
 	    	driver.navigate().to(url);
 	    	
 	    } else if (browserType.equals("BrowserStack")) {
@@ -204,7 +235,7 @@ public class Base {
 	    }	
 	    
 	    // set the implicit wait timer in the unit of SECONDS
-	    driver.manage().timeouts().implicitlyWait(implicitWaitTime, TimeUnit.SECONDS);	    
+	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(implicitWaitTime));
    	 
 	    // open the url
 	    if (!browserType.equals("Edge")) {

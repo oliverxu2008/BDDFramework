@@ -2,8 +2,8 @@ package cucumberOptions;
 
 import org.junit.runner.RunWith;
 
-import cucumber.api.CucumberOptions;
-import cucumber.api.junit.Cucumber;
+import io.cucumber.junit.CucumberOptions;
+import io.cucumber.junit.Cucumber;
 
 @RunWith(Cucumber.class)
 @CucumberOptions(
@@ -20,7 +20,7 @@ import cucumber.api.junit.Cucumber;
 		//strict = true,
 		
 		tags = "@SmokeTest",
-		plugin = {"pretty", "html:target/htmlReport", "json:target/cucumber.json", "junit:target/cukes.xml"}
+		plugin = {"pretty", "html:target/htmlReport", "json:target/cucumber.json", "junit:target/cukes.xml", "io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm"}
 )
 public class TestRunner {
 	

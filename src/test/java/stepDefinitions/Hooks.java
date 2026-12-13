@@ -3,9 +3,9 @@ package stepDefinitions;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import Automation.BDDFramework.Base;
-import cucumber.api.Scenario;
-import cucumber.api.java.After;
-import cucumber.api.java.Before;
+import io.cucumber.java.Scenario;
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
 
 public class Hooks extends Base{
 
@@ -17,10 +17,12 @@ public class Hooks extends Base{
 	}
 	
 	@After("@SmokeTest")
-	public void Aftervaldiation()
+	public void afterValidation()
 	{
-		driver.close();
-        driver.quit();
+		if (driver != null) {
+			driver.quit();
+			driver = null;
+		}
 	}
 		
 	}

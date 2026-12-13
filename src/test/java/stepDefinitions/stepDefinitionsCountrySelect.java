@@ -1,16 +1,13 @@
 package stepDefinitions;
 
-import cucumber.api.java.en.And;
-import cucumber.api.java.en.Given;
-import cucumber.api.java.en.When;
-import cucumber.api.java.en.Then;
-import cucumber.api.junit.Cucumber;
-import org.junit.runner.RunWith;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.When;
+import io.cucumber.java.en.Then;
 
 import Automation.BDDFramework.Base;
 import pageObjects.CountrySelectionPage;
 
-@RunWith(Cucumber.class)
 public class stepDefinitionsCountrySelect extends Base{	
 	// define all the required page object for various pages in one single place
 	CountrySelectionPage countryselectionpage = new CountrySelectionPage(driver);
